@@ -370,6 +370,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
                     () => searchOnStoppedTyping = new Timer(duration, () async {
                       if (newText.length > 1) {
                         List<T> _suggestionsResult = (await widget.findSuggestions(newText)).cast();
+                        // results for text that has changed since (typed on, or picked as a chip) are stale
+                        if (!mounted || _textController.text != newText) return;
                         setState(() {
                           _suggestionsWithoutActiveChips =
                               _suggestionsResult.where((element) => !_activeChips.contains(element)).toList();
