@@ -268,7 +268,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
     _activeChips.forEach((item) {
       wrapWidgets.add(widget.chipBuilder(context, this, item));
     });
-    wrapWidgets.add(SizedBox(key: _endOfChips, width: 0));
+    // only with chips, as its wrap spacing would indent the text
+    if (_activeChips.isNotEmpty) wrapWidgets.add(SizedBox(key: _endOfChips, width: 0));
     _updateTextInputWidth();
     wrapWidgets.add(_buildInput());
     return wrapWidgets;
@@ -545,11 +546,11 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
     // also on the first frame, so initial chips do not push the text onto a line of its own
     SchedulerBinding.instance.addPostFrameCallback(
       (_) {
-        final endOfChips = _endOfChips.currentContext?.findRenderObject() as RenderBox?;
+        final textStart = (_endOfChips.currentContext ?? editKey.currentContext)?.findRenderObject() as RenderBox?;
         final endOfTextField = _endOfTextField.currentContext?.findRenderObject() as RenderBox?;
-        if (!mounted || endOfChips == null || endOfTextField == null) return;
+        if (!mounted || textStart == null || endOfTextField == null) return;
         const minimumAllowedInputTextWidth = 100.0;
-        final double start = endOfChips.localToGlobal(Offset.zero).dx;
+        final double start = textStart.localToGlobal(Offset.zero).dx;
         final double end = endOfTextField.localToGlobal(Offset.zero).dx;
         final double remainingGapWidth = end - start - 15;
         _textInputWidth.value = remainingGapWidth > minimumAllowedInputTextWidth ? remainingGapWidth : double.infinity;
