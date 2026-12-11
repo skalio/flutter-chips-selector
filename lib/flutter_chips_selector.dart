@@ -30,7 +30,6 @@ class ChipsSelector<T> extends StatefulWidget {
     this.keyboardBrightness = Brightness.light,
     this.textInputType = TextInputType.text,
     this.textInputAction = TextInputAction.done,
-    this.underlineColor = Colors.transparent,
     this.labelColor,
     this.currentFocus,
     this.nextFocus,
@@ -51,7 +50,6 @@ class ChipsSelector<T> extends StatefulWidget {
   final ParsedItems<T>? parseOnLeaving;
   final InputDecoration? decoration;
   final TextStyle? style;
-  final Color underlineColor;
   final Color? labelColor;
   final TextInputType? textInputType;
   final TextInputAction? textInputAction;
@@ -117,7 +115,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   final LayerLink _layerLink = LayerLink();
   Timer? searchOnStoppedTyping;
 
-  final GlobalKey _endOfChips = GlobalKey(), _endOfTextField = GlobalKey();
+  final GlobalKey _endOfChips = GlobalKey(), _chipsArea = GlobalKey();
+  static const double _wrapSpacing = 2;
   final ValueNotifier<double?> _textInputWidth = ValueNotifier(null);
 
   final FocusNode _focusableActionDetectorFocusNode = FocusNode(
@@ -142,15 +141,6 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   Duration _scrollDuration = const Duration(milliseconds: 100);
   double _suggestionItemHeight = 65;
 
-  BoxDecoration defaultDecoration = BoxDecoration(
-    border: Border.all(
-      color: Colors.grey,
-    ),
-    borderRadius: const BorderRadius.all(
-      Radius.circular(5),
-    ),
-  );
-
   @override
   void initState() {
     super.initState();
@@ -170,10 +160,14 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
       suggestionOverlayEntry?.dispose();
       suggestionOverlayEntry = null;
       if (widget.parseOnLeaving != null) {
-        List<T> parsedEntries = widget.parseOnLeaving!(_textController.text) as List<T>;
-        parsedEntries.forEach((element) {
-          selectSuggestion(element);
-        });
+        final parsed = widget.parseOnLeaving!(_textController.text);
+        if (parsed is Future<List<T>>) {
+          parsed.then((entries) {
+            if (mounted) entries.forEach(selectSuggestion);
+          });
+        } else {
+          parsed.forEach(selectSuggestion);
+        }
       }
     }
   }
@@ -201,6 +195,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
     if (widget.textEditingController == null) {
       _textController.dispose();
     }
+    searchOnStoppedTyping?.cancel();
+    _textInputWidth.dispose();
     _overlayScrollController.dispose();
     _focusableActionDetectorFocusNode.dispose();
     _rawKeyboardListenerFocusNode.dispose();
@@ -220,35 +216,36 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Expanded(
-          child: GestureDetector(
-            onTap: _textFieldFocusNode.hasFocus ? null : _textFieldFocusNode.requestFocus,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.text,
-              child: _HoverBuilder(
-                builder: (isHovering) => InputDecorator(
-                  isFocused: _textFieldFocusNode.hasFocus,
-                  isEmpty: _textController.text.isEmpty && _activeChips.isEmpty,
-                  isHovering: isHovering,
-                  decoration: widget.decoration?.copyWith(
-                        labelStyle: TextStyle(color: widget.labelColor),
-                      ) ??
-                      const InputDecoration(),
-                  child: FocusTraversalGroup(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Container(
-                          padding: const EdgeInsets.all(0),
-                          child: Wrap(
-                            spacing: 2,
-                            runSpacing: 2,
-                            alignment: WrapAlignment.start,
-                            direction: Axis.horizontal,
-                            children: _getWrapWidgets(),
-                          ),
+          // the whole field, so the suggestions line up with its edges
+          child: CompositedTransformTarget(
+            link: this._layerLink,
+            child: GestureDetector(
+              onTap: _textFieldFocusNode.hasFocus ? null : _textFieldFocusNode.requestFocus,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.text,
+                child: _HoverBuilder(
+                  builder: (isHovering) => InputDecorator(
+                    isFocused: _textFieldFocusNode.hasFocus,
+                    isEmpty: _textController.text.isEmpty && _activeChips.isEmpty,
+                    isHovering: isHovering,
+                    decoration: widget.decoration?.copyWith(
+                          labelStyle: TextStyle(color: widget.labelColor),
+                        ) ??
+                        const InputDecoration(),
+                    child: FocusTraversalGroup(
+                      // spans the content width, so the text width is measured against its real end
+                      child: SizedBox(
+                        key: _chipsArea,
+                        width: double.infinity,
+                        child: Wrap(
+                          spacing: _wrapSpacing,
+                          runSpacing: 2,
+                          alignment: WrapAlignment.start,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          direction: Axis.horizontal,
+                          children: _getWrapWidgets(),
                         ),
-                        CompositedTransformTarget(link: this._layerLink),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -256,7 +253,6 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
             ),
           ),
         ),
-        SizedBox(key: _endOfTextField, width: 0),
       ],
     );
   }
@@ -266,7 +262,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
     _activeChips.forEach((item) {
       wrapWidgets.add(widget.chipBuilder(context, this, item));
     });
-    wrapWidgets.add(SizedBox(key: _endOfChips, width: 0));
+    // only with chips, as its wrap spacing would indent the text
+    if (_activeChips.isNotEmpty) wrapWidgets.add(SizedBox(key: _endOfChips, width: 0));
     _updateTextInputWidth();
     wrapWidgets.add(_buildInput());
     return wrapWidgets;
@@ -334,65 +331,80 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
               },
             ),
           },
-          child: Padding(
-            padding: EdgeInsets.only(top: _activeChips.length > 0 ? 5 : 0),
-            child: TextField(
-              focusNode: _textFieldFocusNode,
-              controller: _textController,
-              keyboardType: widget.textInputType,
-              textInputAction: widget.textInputAction,
-              keyboardAppearance: widget.keyboardBrightness,
-              key: editKey,
-              enableSuggestions: false,
-              autocorrect: false,
-              onTapOutside: (_) {
-                // do nothing, especially not the default behaviour
-                // we handle the unfocus in our overlay with a TapRegion
-              },
-              onSubmitted: (_) {},
-              onEditingComplete: () {},
-              onChanged: (String newText) async {
-                //wait some time after user has stopped typing
-                const duration = Duration(milliseconds: 100);
-                if (searchOnStoppedTyping != null) {
-                  setState(() => searchOnStoppedTyping!.cancel()); // clear timer
-                }
-                setState(
-                  () => searchOnStoppedTyping = new Timer(duration, () async {
-                    if (newText.length > 1) {
-                      List<T> _suggestionsResult = (await widget.findSuggestions(newText)).cast();
-                      setState(() {
-                        _suggestionsWithoutActiveChips =
-                            _suggestionsResult.where((element) => !_activeChips.contains(element)).toList();
-                        if (_suggestionsWithoutActiveChips.length > 0) {
-                          _selectedIndex = 0;
-                        } else {
-                          _selectedIndex = -1;
-                        }
-                      });
-                    } else {
-                      _suggestionsWithoutActiveChips.clear();
-                      _selectedIndex = -1;
-                    }
-                    suggestionOverlayEntry?.markNeedsBuild();
-                  }),
-                );
-              },
-              minLines: 1,
-              maxLines: 1,
-              autofocus: widget.autofocus ?? true,
-              style: widget.style ?? Theme.of(context).textTheme.bodyMedium,
-              cursorColor: Theme.of(context).textSelectionTheme.cursorColor,
-              // Need to set decoration to empty here, since we handle this via a InputDecorate further up the tree,
-              // so that the decoration surounds our chips as well
-              decoration: const InputDecoration(
-                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(style: BorderStyle.none)),
-                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(style: BorderStyle.none)),
-                fillColor: Colors.transparent,
-                focusColor: Colors.transparent,
-                hoverColor: Colors.transparent,
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              // keeps the row a chip's height, so the first chip does not grow the field
+              const ExcludeFocus(
+                child: Visibility(
+                  visible: false,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: Chip(label: Text(""), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                ),
               ),
-            ),
+              TextField(
+                focusNode: _textFieldFocusNode,
+                controller: _textController,
+                keyboardType: widget.textInputType,
+                textInputAction: widget.textInputAction,
+                keyboardAppearance: widget.keyboardBrightness,
+                key: editKey,
+                enableSuggestions: false,
+                autocorrect: false,
+                onTapOutside: (_) {
+                  // do nothing, especially not the default behaviour
+                  // we handle the unfocus in our overlay with a TapRegion
+                },
+                onSubmitted: (_) {},
+                onEditingComplete: () {},
+                onChanged: (String newText) async {
+                  //wait some time after user has stopped typing
+                  const duration = Duration(milliseconds: 100);
+                  if (searchOnStoppedTyping != null) {
+                    setState(() => searchOnStoppedTyping!.cancel()); // clear timer
+                  }
+                  setState(
+                    () => searchOnStoppedTyping = new Timer(duration, () async {
+                      if (newText.length > 1) {
+                        List<T> _suggestionsResult = (await widget.findSuggestions(newText)).cast();
+                        // results for text that has changed since (typed on, or picked as a chip) are stale
+                        if (!mounted || _textController.text != newText) return;
+                        setState(() {
+                          _suggestionsWithoutActiveChips =
+                              _suggestionsResult.where((element) => !_activeChips.contains(element)).toList();
+                          if (_suggestionsWithoutActiveChips.length > 0) {
+                            _selectedIndex = 0;
+                          } else {
+                            _selectedIndex = -1;
+                          }
+                        });
+                      } else {
+                        _suggestionsWithoutActiveChips.clear();
+                        _selectedIndex = -1;
+                      }
+                      suggestionOverlayEntry?.markNeedsBuild();
+                    }),
+                  );
+                },
+                minLines: 1,
+                maxLines: 1,
+                autofocus: widget.autofocus ?? true,
+                style: widget.style ?? Theme.of(context).textTheme.bodyMedium,
+                cursorColor: Theme.of(context).textSelectionTheme.cursorColor,
+                // the outer InputDecorator decorates chips and text together, so no own padding, border or fill
+                decoration: const InputDecoration(
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -412,16 +424,14 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
 
   bool get _overlayIsVisible => _suggestionsWithoutActiveChips.isNotEmpty;
   OverlayEntry _createOverlayEntry() {
-    RenderBox? renderBox = context.findRenderObject() as RenderBox?;
-    var size = renderBox?.size;
-
     return OverlayEntry(
       builder: (context) {
         return Positioned(
-          width: size!.width,
+          width: _layerLink.leaderSize?.width,
           child: CompositedTransformFollower(
             link: this._layerLink,
             showWhenUnlinked: false,
+            targetAnchor: Alignment.bottomLeft,
             child: FocusScope(
               debugLabel: "Suggestion Overlay Focus Scope",
               child: Material(
@@ -446,7 +456,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
                         padding: widget.suggestionPadding,
                         itemCount: _suggestionsWithoutActiveChips.length,
                         itemBuilder: (BuildContext context, int index) {
-                          return Container(
+                          // a Material, not a colored box, so suggestion ink and tile colors stay visible
+                          return Material(
                             color: _selectedIndex == index ? Theme.of(context).hoverColor : Colors.transparent,
                             child: widget.suggestionBuilder(context, this, _suggestionsWithoutActiveChips[index]),
                           );
@@ -499,7 +510,7 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   void _scrollUp() {
     if (_selectedIndex <= 3) {
       if (_overlayScrollController.offset - _suggestionItemHeight > _overlayScrollController.position.minScrollExtent) {
-        _overlayScrollController.animateTo(_overlayScrollController.offset - 65,
+        _overlayScrollController.animateTo(_overlayScrollController.offset - _suggestionItemHeight,
             duration: _scrollDuration, curve: Curves.easeIn);
       } else {
         _overlayScrollController.animateTo(_overlayScrollController.position.minScrollExtent,
@@ -526,22 +537,21 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   }
 
   void _updateTextInputWidth() {
-    if (_endOfChips.currentContext != null) {
-      SchedulerBinding.instance.addPostFrameCallback(
-        (_) {
-          if (mounted) {
-            const minimumAllowedInputTextWidth = 100.0;
-            final double start =
-                (_endOfChips.currentContext?.findRenderObject() as RenderBox).localToGlobal(Offset.zero).dx;
-            final double end =
-                (_endOfTextField.currentContext?.findRenderObject() as RenderBox).localToGlobal(Offset.zero).dx;
-            final double remainingGapWidth = end - start - 15;
-            _textInputWidth.value =
-                remainingGapWidth > minimumAllowedInputTextWidth ? remainingGapWidth : double.infinity;
-          }
-        },
-      );
-    }
+    // also on the first frame, so initial chips do not push the text onto a line of its own
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) {
+        final endOfChips = _endOfChips.currentContext?.findRenderObject() as RenderBox?;
+        final textStart = endOfChips ?? editKey.currentContext?.findRenderObject() as RenderBox?;
+        final chipsArea = _chipsArea.currentContext?.findRenderObject() as RenderBox?;
+        if (!mounted || textStart == null || chipsArea == null) return;
+        const minimumAllowedInputTextWidth = 100.0;
+        final double start = textStart.localToGlobal(Offset.zero).dx + (endOfChips != null ? _wrapSpacing : 0);
+        final double end = chipsArea.localToGlobal(Offset(chipsArea.size.width, 0)).dx;
+        // floored, so rounding never pushes the text onto the next line
+        final double remainingGapWidth = (end - start).floorToDouble();
+        _textInputWidth.value = remainingGapWidth > minimumAllowedInputTextWidth ? remainingGapWidth : double.infinity;
+      },
+    );
   }
 }
 
