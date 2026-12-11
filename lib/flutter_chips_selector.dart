@@ -170,10 +170,14 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
       suggestionOverlayEntry?.dispose();
       suggestionOverlayEntry = null;
       if (widget.parseOnLeaving != null) {
-        List<T> parsedEntries = widget.parseOnLeaving!(_textController.text) as List<T>;
-        parsedEntries.forEach((element) {
-          selectSuggestion(element);
-        });
+        final parsed = widget.parseOnLeaving!(_textController.text);
+        if (parsed is Future<List<T>>) {
+          parsed.then((entries) {
+            if (mounted) entries.forEach(selectSuggestion);
+          });
+        } else {
+          parsed.forEach(selectSuggestion);
+        }
       }
     }
   }
