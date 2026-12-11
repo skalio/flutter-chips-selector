@@ -220,36 +220,31 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Expanded(
-          child: GestureDetector(
-            onTap: _textFieldFocusNode.hasFocus ? null : _textFieldFocusNode.requestFocus,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.text,
-              child: _HoverBuilder(
-                builder: (isHovering) => InputDecorator(
-                  isFocused: _textFieldFocusNode.hasFocus,
-                  isEmpty: _textController.text.isEmpty && _activeChips.isEmpty,
-                  isHovering: isHovering,
-                  decoration: widget.decoration?.copyWith(
-                        labelStyle: TextStyle(color: widget.labelColor),
-                      ) ??
-                      const InputDecoration(),
-                  child: FocusTraversalGroup(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Container(
-                          padding: const EdgeInsets.all(0),
-                          child: Wrap(
-                            spacing: 2,
-                            runSpacing: 2,
-                            alignment: WrapAlignment.start,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            direction: Axis.horizontal,
-                            children: _getWrapWidgets(),
-                          ),
-                        ),
-                        CompositedTransformTarget(link: this._layerLink),
-                      ],
+          // the whole field, so the suggestions line up with its edges
+          child: CompositedTransformTarget(
+            link: this._layerLink,
+            child: GestureDetector(
+              onTap: _textFieldFocusNode.hasFocus ? null : _textFieldFocusNode.requestFocus,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.text,
+                child: _HoverBuilder(
+                  builder: (isHovering) => InputDecorator(
+                    isFocused: _textFieldFocusNode.hasFocus,
+                    isEmpty: _textController.text.isEmpty && _activeChips.isEmpty,
+                    isHovering: isHovering,
+                    decoration: widget.decoration?.copyWith(
+                          labelStyle: TextStyle(color: widget.labelColor),
+                        ) ??
+                        const InputDecoration(),
+                    child: FocusTraversalGroup(
+                      child: Wrap(
+                        spacing: 2,
+                        runSpacing: 2,
+                        alignment: WrapAlignment.start,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        direction: Axis.horizontal,
+                        children: _getWrapWidgets(),
+                      ),
                     ),
                   ),
                 ),
@@ -426,16 +421,14 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
 
   bool get _overlayIsVisible => _suggestionsWithoutActiveChips.isNotEmpty;
   OverlayEntry _createOverlayEntry() {
-    RenderBox? renderBox = context.findRenderObject() as RenderBox?;
-    var size = renderBox?.size;
-
     return OverlayEntry(
       builder: (context) {
         return Positioned(
-          width: size!.width,
+          width: _layerLink.leaderSize?.width,
           child: CompositedTransformFollower(
             link: this._layerLink,
             showWhenUnlinked: false,
+            targetAnchor: Alignment.bottomLeft,
             child: FocusScope(
               debugLabel: "Suggestion Overlay Focus Scope",
               child: Material(
