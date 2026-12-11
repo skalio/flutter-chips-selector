@@ -30,7 +30,6 @@ class ChipsSelector<T> extends StatefulWidget {
     this.keyboardBrightness = Brightness.light,
     this.textInputType = TextInputType.text,
     this.textInputAction = TextInputAction.done,
-    this.underlineColor = Colors.transparent,
     this.labelColor,
     this.currentFocus,
     this.nextFocus,
@@ -51,7 +50,6 @@ class ChipsSelector<T> extends StatefulWidget {
   final ParsedItems<T>? parseOnLeaving;
   final InputDecoration? decoration;
   final TextStyle? style;
-  final Color underlineColor;
   final Color? labelColor;
   final TextInputType? textInputType;
   final TextInputAction? textInputAction;

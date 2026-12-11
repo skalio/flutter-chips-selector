@@ -39,7 +39,6 @@ class MyWidget extends StatelessWidget {
         const SizedBox(height: 40),
         ChipsSelector<String>(
           nextFocus: nextFocus,
-          underlineColor: Colors.black,
           chipBuilder: (context, state, data) => Chip(
             onDeleted: () => state.deleteChip(data),
             label: Text(data),
