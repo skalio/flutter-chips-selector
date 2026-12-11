@@ -201,6 +201,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
     if (widget.textEditingController == null) {
       _textController.dispose();
     }
+    searchOnStoppedTyping?.cancel();
+    _textInputWidth.dispose();
     _overlayScrollController.dispose();
     _focusableActionDetectorFocusNode.dispose();
     _rawKeyboardListenerFocusNode.dispose();
