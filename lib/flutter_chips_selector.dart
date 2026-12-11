@@ -243,6 +243,7 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
                             spacing: 2,
                             runSpacing: 2,
                             alignment: WrapAlignment.start,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             direction: Axis.horizontal,
                             children: _getWrapWidgets(),
                           ),
@@ -334,66 +335,78 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
               },
             ),
           },
-          child: Padding(
-            padding: EdgeInsets.only(top: _activeChips.length > 0 ? 5 : 0),
-            child: TextField(
-              focusNode: _textFieldFocusNode,
-              controller: _textController,
-              keyboardType: widget.textInputType,
-              textInputAction: widget.textInputAction,
-              keyboardAppearance: widget.keyboardBrightness,
-              key: editKey,
-              enableSuggestions: false,
-              autocorrect: false,
-              onTapOutside: (_) {
-                // do nothing, especially not the default behaviour
-                // we handle the unfocus in our overlay with a TapRegion
-              },
-              onSubmitted: (_) {},
-              onEditingComplete: () {},
-              onChanged: (String newText) async {
-                //wait some time after user has stopped typing
-                const duration = Duration(milliseconds: 100);
-                if (searchOnStoppedTyping != null) {
-                  setState(() => searchOnStoppedTyping!.cancel()); // clear timer
-                }
-                setState(
-                  () => searchOnStoppedTyping = new Timer(duration, () async {
-                    if (newText.length > 1) {
-                      List<T> _suggestionsResult = (await widget.findSuggestions(newText)).cast();
-                      setState(() {
-                        _suggestionsWithoutActiveChips =
-                            _suggestionsResult.where((element) => !_activeChips.contains(element)).toList();
-                        if (_suggestionsWithoutActiveChips.length > 0) {
-                          _selectedIndex = 0;
-                        } else {
-                          _selectedIndex = -1;
-                        }
-                      });
-                    } else {
-                      _suggestionsWithoutActiveChips.clear();
-                      _selectedIndex = -1;
-                    }
-                    suggestionOverlayEntry?.markNeedsBuild();
-                  }),
-                );
-              },
-              minLines: 1,
-              maxLines: 1,
-              autofocus: widget.autofocus ?? true,
-              style: widget.style ?? Theme.of(context).textTheme.bodyMedium,
-              cursorColor: Theme.of(context).textSelectionTheme.cursorColor,
-              // the outer InputDecorator decorates chips and text together, so no own padding, border or fill
-              decoration: const InputDecoration(
-                isCollapsed: true,
-                contentPadding: EdgeInsets.zero,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              // keeps the row a chip's height, so the first chip does not grow the field
+              const ExcludeFocus(
+                child: Visibility(
+                  visible: false,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: Chip(label: Text(""), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                ),
               ),
-            ),
+              TextField(
+                focusNode: _textFieldFocusNode,
+                controller: _textController,
+                keyboardType: widget.textInputType,
+                textInputAction: widget.textInputAction,
+                keyboardAppearance: widget.keyboardBrightness,
+                key: editKey,
+                enableSuggestions: false,
+                autocorrect: false,
+                onTapOutside: (_) {
+                  // do nothing, especially not the default behaviour
+                  // we handle the unfocus in our overlay with a TapRegion
+                },
+                onSubmitted: (_) {},
+                onEditingComplete: () {},
+                onChanged: (String newText) async {
+                  //wait some time after user has stopped typing
+                  const duration = Duration(milliseconds: 100);
+                  if (searchOnStoppedTyping != null) {
+                    setState(() => searchOnStoppedTyping!.cancel()); // clear timer
+                  }
+                  setState(
+                    () => searchOnStoppedTyping = new Timer(duration, () async {
+                      if (newText.length > 1) {
+                        List<T> _suggestionsResult = (await widget.findSuggestions(newText)).cast();
+                        setState(() {
+                          _suggestionsWithoutActiveChips =
+                              _suggestionsResult.where((element) => !_activeChips.contains(element)).toList();
+                          if (_suggestionsWithoutActiveChips.length > 0) {
+                            _selectedIndex = 0;
+                          } else {
+                            _selectedIndex = -1;
+                          }
+                        });
+                      } else {
+                        _suggestionsWithoutActiveChips.clear();
+                        _selectedIndex = -1;
+                      }
+                      suggestionOverlayEntry?.markNeedsBuild();
+                    }),
+                  );
+                },
+                minLines: 1,
+                maxLines: 1,
+                autofocus: widget.autofocus ?? true,
+                style: widget.style ?? Theme.of(context).textTheme.bodyMedium,
+                cursorColor: Theme.of(context).textSelectionTheme.cursorColor,
+                // the outer InputDecorator decorates chips and text together, so no own padding, border or fill
+                decoration: const InputDecoration(
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                ),
+              ),
+            ],
           ),
         ),
       ),
