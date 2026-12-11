@@ -141,15 +141,6 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   Duration _scrollDuration = const Duration(milliseconds: 100);
   double _suggestionItemHeight = 65;
 
-  BoxDecoration defaultDecoration = BoxDecoration(
-    border: Border.all(
-      color: Colors.grey,
-    ),
-    borderRadius: const BorderRadius.all(
-      Radius.circular(5),
-    ),
-  );
-
   @override
   void initState() {
     super.initState();
