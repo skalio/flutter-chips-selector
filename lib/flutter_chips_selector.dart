@@ -117,7 +117,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   final LayerLink _layerLink = LayerLink();
   Timer? searchOnStoppedTyping;
 
-  final GlobalKey _endOfChips = GlobalKey(), _endOfTextField = GlobalKey();
+  final GlobalKey _endOfChips = GlobalKey(), _chipsArea = GlobalKey();
+  static const double _wrapSpacing = 2;
   final ValueNotifier<double?> _textInputWidth = ValueNotifier(null);
 
   final FocusNode _focusableActionDetectorFocusNode = FocusNode(
@@ -243,13 +244,18 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
                         ) ??
                         const InputDecoration(),
                     child: FocusTraversalGroup(
-                      child: Wrap(
-                        spacing: 2,
-                        runSpacing: 2,
-                        alignment: WrapAlignment.start,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        direction: Axis.horizontal,
-                        children: _getWrapWidgets(),
+                      // spans the content width, so the text width is measured against its real end
+                      child: SizedBox(
+                        key: _chipsArea,
+                        width: double.infinity,
+                        child: Wrap(
+                          spacing: _wrapSpacing,
+                          runSpacing: 2,
+                          alignment: WrapAlignment.start,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          direction: Axis.horizontal,
+                          children: _getWrapWidgets(),
+                        ),
                       ),
                     ),
                   ),
@@ -258,7 +264,6 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
             ),
           ),
         ),
-        SizedBox(key: _endOfTextField, width: 0),
       ],
     );
   }
@@ -546,13 +551,15 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
     // also on the first frame, so initial chips do not push the text onto a line of its own
     SchedulerBinding.instance.addPostFrameCallback(
       (_) {
-        final textStart = (_endOfChips.currentContext ?? editKey.currentContext)?.findRenderObject() as RenderBox?;
-        final endOfTextField = _endOfTextField.currentContext?.findRenderObject() as RenderBox?;
-        if (!mounted || textStart == null || endOfTextField == null) return;
+        final endOfChips = _endOfChips.currentContext?.findRenderObject() as RenderBox?;
+        final textStart = endOfChips ?? editKey.currentContext?.findRenderObject() as RenderBox?;
+        final chipsArea = _chipsArea.currentContext?.findRenderObject() as RenderBox?;
+        if (!mounted || textStart == null || chipsArea == null) return;
         const minimumAllowedInputTextWidth = 100.0;
-        final double start = textStart.localToGlobal(Offset.zero).dx;
-        final double end = endOfTextField.localToGlobal(Offset.zero).dx;
-        final double remainingGapWidth = end - start - 15;
+        final double start = textStart.localToGlobal(Offset.zero).dx + (endOfChips != null ? _wrapSpacing : 0);
+        final double end = chipsArea.localToGlobal(Offset(chipsArea.size.width, 0)).dx;
+        // floored, so rounding never pushes the text onto the next line
+        final double remainingGapWidth = (end - start).floorToDouble();
         _textInputWidth.value = remainingGapWidth > minimumAllowedInputTextWidth ? remainingGapWidth : double.infinity;
       },
     );
