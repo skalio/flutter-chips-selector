@@ -461,7 +461,8 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
                         padding: widget.suggestionPadding,
                         itemCount: _suggestionsWithoutActiveChips.length,
                         itemBuilder: (BuildContext context, int index) {
-                          return Container(
+                          // a Material, not a colored box, so suggestion ink and tile colors stay visible
+                          return Material(
                             color: _selectedIndex == index ? Theme.of(context).hoverColor : Colors.transparent,
                             child: widget.suggestionBuilder(context, this, _suggestionsWithoutActiveChips[index]),
                           );
