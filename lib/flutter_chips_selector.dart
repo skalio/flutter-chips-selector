@@ -383,14 +383,15 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
               autofocus: widget.autofocus ?? true,
               style: widget.style ?? Theme.of(context).textTheme.bodyMedium,
               cursorColor: Theme.of(context).textSelectionTheme.cursorColor,
-              // Need to set decoration to empty here, since we handle this via a InputDecorate further up the tree,
-              // so that the decoration surounds our chips as well
+              // the outer InputDecorator decorates chips and text together, so no own padding, border or fill
               decoration: const InputDecoration(
-                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(style: BorderStyle.none)),
-                focusedBorder: UnderlineInputBorder(borderSide: BorderSide(style: BorderStyle.none)),
-                fillColor: Colors.transparent,
-                focusColor: Colors.transparent,
-                hoverColor: Colors.transparent,
+                isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
               ),
             ),
           ),
