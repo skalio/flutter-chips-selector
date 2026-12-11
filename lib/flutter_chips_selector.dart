@@ -542,22 +542,19 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   }
 
   void _updateTextInputWidth() {
-    if (_endOfChips.currentContext != null) {
-      SchedulerBinding.instance.addPostFrameCallback(
-        (_) {
-          if (mounted) {
-            const minimumAllowedInputTextWidth = 100.0;
-            final double start =
-                (_endOfChips.currentContext?.findRenderObject() as RenderBox).localToGlobal(Offset.zero).dx;
-            final double end =
-                (_endOfTextField.currentContext?.findRenderObject() as RenderBox).localToGlobal(Offset.zero).dx;
-            final double remainingGapWidth = end - start - 15;
-            _textInputWidth.value =
-                remainingGapWidth > minimumAllowedInputTextWidth ? remainingGapWidth : double.infinity;
-          }
-        },
-      );
-    }
+    // also on the first frame, so initial chips do not push the text onto a line of its own
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) {
+        final endOfChips = _endOfChips.currentContext?.findRenderObject() as RenderBox?;
+        final endOfTextField = _endOfTextField.currentContext?.findRenderObject() as RenderBox?;
+        if (!mounted || endOfChips == null || endOfTextField == null) return;
+        const minimumAllowedInputTextWidth = 100.0;
+        final double start = endOfChips.localToGlobal(Offset.zero).dx;
+        final double end = endOfTextField.localToGlobal(Offset.zero).dx;
+        final double remainingGapWidth = end - start - 15;
+        _textInputWidth.value = remainingGapWidth > minimumAllowedInputTextWidth ? remainingGapWidth : double.infinity;
+      },
+    );
   }
 }
 
