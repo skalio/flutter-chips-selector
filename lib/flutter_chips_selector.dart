@@ -514,7 +514,7 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
   void _scrollUp() {
     if (_selectedIndex <= 3) {
       if (_overlayScrollController.offset - _suggestionItemHeight > _overlayScrollController.position.minScrollExtent) {
-        _overlayScrollController.animateTo(_overlayScrollController.offset - 65,
+        _overlayScrollController.animateTo(_overlayScrollController.offset - _suggestionItemHeight,
             duration: _scrollDuration, curve: Curves.easeIn);
       } else {
         _overlayScrollController.animateTo(_overlayScrollController.position.minScrollExtent,
