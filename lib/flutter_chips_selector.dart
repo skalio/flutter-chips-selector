@@ -37,6 +37,10 @@ class ChipsSelector<T> extends StatefulWidget {
     this.textEditingController,
   }) : super(key: key);
 
+  /// Builds the chip for a selected item.
+  ///
+  /// The text row keeps the height of a default themed [Chip], so the field only keeps one height
+  /// when these chips are as tall as that.
   final ChipsBuilder<T> chipBuilder;
   final ChipsBuilder<T> suggestionBuilder;
   final ChipsInputSuggestions findSuggestions;
