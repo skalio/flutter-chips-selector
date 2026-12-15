@@ -162,8 +162,11 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
       if (widget.parseOnLeaving != null) {
         final parsed = widget.parseOnLeaving!(_textController.text);
         if (parsed is Future<List<T>>) {
+          final parsedText = _textController.text;
           parsed.then((entries) {
-            if (mounted) entries.forEach(selectSuggestion);
+            // a late result must not replace what was typed in the meantime
+            if (!mounted || _textController.text != parsedText) return;
+            entries.forEach(selectSuggestion);
           });
         } else {
           parsed.forEach(selectSuggestion);
