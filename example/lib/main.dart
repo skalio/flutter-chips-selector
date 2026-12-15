@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_chips_selector/flutter_chips_selector.dart';
 
 void main() {
@@ -39,7 +39,6 @@ class MyWidget extends StatelessWidget {
         const SizedBox(height: 40),
         ChipsSelector<String>(
           nextFocus: nextFocus,
-          underlineColor: Colors.black,
           chipBuilder: (context, state, data) => Chip(
             onDeleted: () => state.deleteChip(data),
             label: Text(data),

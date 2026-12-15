@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_chips_selector/flutter_chips_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
 
