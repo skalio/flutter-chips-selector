@@ -351,6 +351,13 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
                   child: Chip(label: Text(""), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
                 ),
               ),
+              // the text is only one line tall, so taps above and below it place the cursor here
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) => _placeCursorAt(details.globalPosition),
+                ),
+              ),
               TextField(
                 focusNode: _textFieldFocusNode,
                 controller: _textController,
@@ -540,6 +547,17 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
       }
     } else {
       _overlayScrollController.animateTo(0, duration: _scrollDuration, curve: Curves.easeIn);
+    }
+  }
+
+  void _placeCursorAt(Offset globalPosition) {
+    _textFieldFocusNode.requestFocus();
+    final Object? textField = editKey.currentState;
+    if (textField is TextSelectionGestureDetectorBuilderDelegate) {
+      textField.editableTextKey.currentState?.renderEditable.selectPositionAt(
+        from: globalPosition,
+        cause: SelectionChangedCause.tap,
+      );
     }
   }
 
