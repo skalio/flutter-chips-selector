@@ -552,10 +552,11 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
         final chipsArea = _chipsArea.currentContext?.findRenderObject() as RenderBox?;
         if (!mounted || textStart == null || chipsArea == null) return;
         const minimumAllowedInputTextWidth = 100.0;
-        final double start = textStart.localToGlobal(Offset.zero).dx + (endOfChips != null ? _wrapSpacing : 0);
-        final double end = chipsArea.localToGlobal(Offset(chipsArea.size.width, 0)).dx;
+        // relative to the chips area, so transforms above the field do not skew it
+        final double start =
+            textStart.localToGlobal(Offset.zero, ancestor: chipsArea).dx + (endOfChips != null ? _wrapSpacing : 0);
         // floored, so rounding never pushes the text onto the next line
-        final double remainingGapWidth = (end - start).floorToDouble();
+        final double remainingGapWidth = (chipsArea.size.width - start).floorToDouble();
         _textInputWidth.value = remainingGapWidth > minimumAllowedInputTextWidth ? remainingGapWidth : double.infinity;
       },
     );
