@@ -223,34 +223,38 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Expanded(
-          // the whole field, so the suggestions line up with its edges
-          child: CompositedTransformTarget(
-            link: this._layerLink,
-            child: GestureDetector(
-              onTap: _textFieldFocusNode.hasFocus ? null : _textFieldFocusNode.requestFocus,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.text,
-                child: _HoverBuilder(
-                  builder: (isHovering) => InputDecorator(
-                    isFocused: _textFieldFocusNode.hasFocus,
-                    isEmpty: _textController.text.isEmpty && _activeChips.isEmpty,
-                    isHovering: isHovering,
-                    decoration: widget.decoration?.copyWith(
-                          labelStyle: TextStyle(color: widget.labelColor),
-                        ) ??
-                        const InputDecoration(),
-                    child: FocusTraversalGroup(
-                      // spans the content width, so the text width is measured against its real end
-                      child: SizedBox(
-                        key: _chipsArea,
-                        width: double.infinity,
-                        child: Wrap(
-                          spacing: _wrapSpacing,
-                          runSpacing: 2,
-                          alignment: WrapAlignment.start,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          direction: Axis.horizontal,
-                          children: _getWrapWidgets(),
+          // same group as the suggestions, so taps on the field do not close them
+          child: TapRegion(
+            groupId: this,
+            // the whole field, so the suggestions line up with its edges
+            child: CompositedTransformTarget(
+              link: this._layerLink,
+              child: GestureDetector(
+                onTap: _textFieldFocusNode.hasFocus ? null : _textFieldFocusNode.requestFocus,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.text,
+                  child: _HoverBuilder(
+                    builder: (isHovering) => InputDecorator(
+                      isFocused: _textFieldFocusNode.hasFocus,
+                      isEmpty: _textController.text.isEmpty && _activeChips.isEmpty,
+                      isHovering: isHovering,
+                      decoration: widget.decoration?.copyWith(
+                            labelStyle: TextStyle(color: widget.labelColor),
+                          ) ??
+                          const InputDecoration(),
+                      child: FocusTraversalGroup(
+                        // spans the content width, so the text width is measured against its real end
+                        child: SizedBox(
+                          key: _chipsArea,
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: _wrapSpacing,
+                            runSpacing: 2,
+                            alignment: WrapAlignment.start,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            direction: Axis.horizontal,
+                            children: _getWrapWidgets(),
+                          ),
                         ),
                       ),
                     ),
@@ -451,6 +455,7 @@ class ChipsSelectorState<T> extends State<ChipsSelector<T>> {
               child: Material(
                 elevation: 4.0,
                 child: TapRegion(
+                  groupId: this,
                   behavior: HitTestBehavior.opaque,
                   onTapOutside: !_overlayIsVisible //
                       ? null
